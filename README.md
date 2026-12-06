@@ -2,7 +2,7 @@
 
 A fan-made database of every battle in **Angry Birds Epic: All Stars**: every stage, every wave, and every enemy, with their stats and abilities at any level.
 
-**Open the site:** https://YOUR-USERNAME.github.io/YOUR-REPO-NAME/
+**Open the site:** https://idyvist.github.io/angry-birds-epic-database/
 
 ## What's inside
 
