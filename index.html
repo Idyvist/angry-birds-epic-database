@@ -149,6 +149,14 @@ table.rules td:first-child{white-space:nowrap;font-weight:600}
 :root[data-theme="dark"] .build-note{background:#33270f;border-color:#8a6420;color:#f0d9a6}
 :root[data-theme="dark"] .build-note b{color:#ffe7b0}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .build-note{background:#33270f;border-color:#8a6420;color:#f0d9a6}:root:not([data-theme="light"]) .build-note b{color:#ffe7b0}}
+.stage-nav{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin:6px 0 12px}
+.stage-nav a{display:flex;flex-direction:column;gap:1px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--softer);color:var(--ink);min-width:0}
+.stage-nav a:hover{border-color:var(--accent);text-decoration:none}
+.stage-nav a b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-nav .sn-prev{justify-self:start;max-width:100%}
+.stage-nav .sn-next{justify-self:end;text-align:right;max-width:100%}
+.stage-nav .sn-pos{font-size:12px;text-align:center;white-space:nowrap}
+@media (max-width:860px){.stage-nav .sn-pos{display:none}.stage-nav{grid-template-columns:1fr 1fr}}
 .theme-btn{margin-top:22px;width:100%;padding:8px 10px;border-radius:8px;border:1px solid #4a443d;background:transparent;color:var(--side-ink);font:inherit;font-size:13px;cursor:pointer;text-align:left}
 .theme-btn:hover{background:#3a352f}
 .pic{width:44px;height:44px;object-fit:contain;flex:none}
@@ -386,6 +394,27 @@ function pageGuide(){
   </div>`;
 }
 
+// linear stage order = the order stages are listed on their section page
+let STAGE_ORDER=null, STAGE_POS=null;
+function stageOrder(){
+  if (STAGE_ORDER) return STAGE_ORDER;
+  const numOf = s => { const m = s.title.match(/ - (\d+)/); return m ? +m[1] : 0; };
+  STAGE_ORDER={}; STAGE_POS={};
+  SECTIONS.forEach(sec=>{
+    const groups=[], idx={};
+    D.stages.filter(x=>x.section===sec).forEach(s=>{ if (!(s.group in idx)) { idx[s.group]=groups.length; groups.push([]); } groups[idx[s.group]].push(s); });
+    const list=[]; groups.forEach(g=>g.slice().sort((a,b)=>numOf(a)-numOf(b)).forEach(s=>list.push(s.id)));
+    STAGE_ORDER[sec]=list; list.forEach((id,i)=>STAGE_POS[id]=i);
+  });
+  return STAGE_ORDER;
+}
+function stageNav(s){
+  const list=stageOrder()[s.section], i=STAGE_POS[s.id];
+  const prev=i>0?STAGE[list[i-1]]:null, next=i<list.length-1?STAGE[list[i+1]]:null;
+  const cell=(st,dir)=> st ? `<a class="sn-${dir}" href="#/stage/${encodeURIComponent(st.id)}"><span class="sub">${dir==='prev'?'&larr; Previous':'Next &rarr;'}</span><b>${esc(st.title)}</b></a>` : `<span class="sn-${dir} sn-none"></span>`;
+  return `<div class="stage-nav">${cell(prev,'prev')}<span class="sn-pos sub">${i+1} of ${list.length} in ${esc(s.section)}</span>${cell(next,'next')}</div>`;
+}
+
 function badge(kind){ const cls = kind.split(' ')[0]; return `<span class="badge ${esc(cls)}">${esc(kind)}</span>`; }
 
 function pageSection(sec){
@@ -482,6 +511,7 @@ function pageStage(id, vi){
       ${waveTable(w, v.sp)}</div>`).join('');
   const uniq = new Set(); v.waves.forEach(w=>w.e.forEach(e=>uniq.add(e.p)));
   return `<div class="page with-box"><div class="crumbs"><a href="#/">Main page</a> &rsaquo; <a href="#/section/${encodeURIComponent(s.section)}">${esc(s.section)}</a> &rsaquo; ${esc(s.group)}</div>
+    ${stageNav(s)}
     <h1>${esc(s.title)}</h1>
     <div class="infobox"><div class="ib-title">${esc(s.title)}</div><table>
       <tr><th>Area</th><td>${esc(s.group)}</td></tr>
@@ -506,7 +536,8 @@ function pageStage(id, vi){
       <div><button class="reset-btn" onclick="resetStage(${rule.def},${v.df||0})">Reset to stage default</button></div>
     </div>
     <p class="sub"><b>${esc(rule.note)}</b> Stats and ability numbers in the tables below use this level. The difficulty starts at this stage's value (${v.df>0?'+':''}${v.df||0}%); in the game it also shifts with how strong your birds are.</p>
-    <h2 style="clear:both">Enemies</h2>${waves}</div>`;
+    <h2 style="clear:both">Enemies</h2>${waves}
+    <div style="clear:both;margin-top:22px">${stageNav(s)}</div></div>`;
 }
 
 function statLine(e){
@@ -601,6 +632,12 @@ function paintThemeBtn(){ $('#themeBtn').innerHTML = currentTheme()==='dark' ? '
 $('#themeBtn').addEventListener('click', () => { const t = currentTheme()==='dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try{ localStorage.setItem('abe-theme', t); }catch(e){} paintThemeBtn(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintThemeBtn);
 paintThemeBtn();
+document.addEventListener('keydown', e=>{
+  if (e.target.closest('input,textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key!=='ArrowLeft' && e.key!=='ArrowRight') return;
+  const a=document.querySelector('.stage-nav .sn-'+(e.key==='ArrowLeft'?'prev':'next')+'[href]');
+  if (a) location.hash=a.getAttribute('href');
+});
 window.addEventListener('hashchange', route);
 route();
 </script>
